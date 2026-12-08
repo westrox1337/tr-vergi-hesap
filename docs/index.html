@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maaş, tazminat, KDV ve stopaj hesapla — tr-vergi-hesap</title>
+<meta name="description" content="Brütten nete ve netten brüte maaş, kıdem ve ihbar tazminatı, KDV ve stopaj hesabı (2025-2026). Tarayıcında çalışır, hiçbir yere gönderilmez.">
+<link rel="stylesheet" href="stil.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<main>
+  <h1>Maaş, tazminat, KDV ve stopaj</h1>
+  <p class="alt">2025 ve 2026 için brütten nete / netten brüte maaş, kıdem ve ihbar tazminatı, KDV ve stopaj. Hesap tarayıcında yapılır, hiçbir şey bir yere gönderilmez.</p>
+
+  <div class="kart">
+    <span class="etiket">Maaş</span>
+    <div class="sekmeler" role="group" aria-label="Hesap yönü">
+      <button type="button" id="m-brut" aria-pressed="true">Brütten nete</button>
+      <button type="button" id="m-net" aria-pressed="false">Netten brüte</button>
+    </div>
+    <div class="alanlar">
+      <div><label for="m-tutar" id="m-tutar-et">Aylık brüt (TL)</label><input id="m-tutar" type="text" inputmode="decimal" autocomplete="off" value="50.000"></div>
+      <div><label for="m-yil">Yıl</label><select id="m-yil"></select></div>
+      <div id="m-giris-kutu"><label for="m-giris">İşe giriş ayı</label><select id="m-giris"></select></div>
+      <div id="m-ay-kutu" hidden><label for="m-ay">Ay</label><select id="m-ay"></select></div>
+    </div>
+    <p class="onay"><input type="checkbox" id="m-istisna" checked><label for="m-istisna">Asgari ücret gelir ve damga vergisi istisnası uygulansın</label></p>
+    <p id="m-hata" class="sonuc kotu" hidden></p>
+    <div id="m-sonuc"></div>
+  </div>
+
+  <div class="kart">
+    <span class="etiket">Kıdem ve ihbar tazminatı</span>
+    <div class="alanlar">
+      <div><label for="k-ucret">Giydirilmiş aylık brüt (TL)</label><input id="k-ucret" type="text" inputmode="decimal" autocomplete="off" value="80.000"></div>
+      <div><label for="k-yil">Çıkış yılı</label><select id="k-yil"></select></div>
+      <div><label for="k-ay">Çıkış ayı</label><select id="k-ay"></select></div>
+    </div>
+    <div class="alanlar" style="margin-top:12px">
+      <div><label for="k-hy">Hizmet: yıl</label><input id="k-hy" type="number" min="0" value="2"></div>
+      <div><label for="k-ha">ay</label><input id="k-ha" type="number" min="0" value="0"></div>
+      <div><label for="k-hg">gün</label><input id="k-hg" type="number" min="0" value="0"></div>
+    </div>
+    <p id="k-hata" class="sonuc kotu" hidden></p>
+    <div id="k-sonuc"></div>
+  </div>
+
+  <div class="kart">
+    <span class="etiket">KDV</span>
+    <div class="alanlar">
+      <div><label for="v-tutar">Tutar (TL)</label><input id="v-tutar" type="text" inputmode="decimal" autocomplete="off" value="1.000"></div>
+      <div><label for="v-oran">KDV oranı</label><select id="v-oran"></select></div>
+      <div><label for="v-yon">Tutar</label><select id="v-yon"><option value="haric">KDV hariç, KDV ekle</option><option value="dahil">KDV dahil, KDV'yi ayır</option></select></div>
+    </div>
+    <p id="v-hata" class="sonuc kotu" hidden></p>
+    <div id="v-sonuc"></div>
+  </div>
+
+  <div class="kart">
+    <span class="etiket">Stopaj</span>
+    <div class="alanlar">
+      <div><label for="s-tutar">Tutar (TL)</label><input id="s-tutar" type="text" inputmode="decimal" autocomplete="off" value="10.000"></div>
+      <div><label for="s-tur">Ödeme türü</label><select id="s-tur"></select></div>
+    </div>
+    <p class="onay"><input type="checkbox" id="s-net"><label for="s-net">Tutar ele geçen net; brütü bul (ör. net anlaşılan kira)</label></p>
+    <p id="s-hata" class="sonuc kotu" hidden></p>
+    <div id="s-sonuc"></div>
+  </div>
+
+  <p class="soluk">Sonuçlar bilgilendirme amaçlıdır; muhasebe ya da hukuk danışmanlığının yerine geçmez. Bordro 4/a (hizmet akdiyle çalışan) tam ay içindir.
+    Oranların ve tutarların her birinin resmî kaynağı kütüphanenin <a href="https://github.com/westrox1337/tr-vergi-hesap#parametreler-ve-kaynaklar">README</a> sayfasında listelidir.</p>
+
+  <footer>Kaynak kodu ve Python kütüphanesi:
+    <a href="https://github.com/westrox1337/tr-vergi-hesap">github.com/westrox1337/tr-vergi-hesap</a></footer>
+</main>
+
+<script src="veriler.js"></script>
+<script src="tr-vergi-hesap.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const T = TrVergiHesap, tl = T.tl;
+  const yuzde = (o) => "%" + o.carp(T.D("100")).normalle().duz().replace(".", ",");
+  let yon = "brut";
+
+  function doldur(sec, secenekler, secili) {
+    sec.textContent = "";
+    secenekler.forEach(([deger, ad]) => sec.append(new Option(ad, deger, false, String(deger) === String(secili))));
+  }
+  const yillar = Object.keys(T.YILLAR).map((y) => [y, y]);
+  const aylar = T.AYLAR.map((a, i) => [i + 1, a]);
+  doldur($("m-yil"), yillar, 2026); doldur($("k-yil"), yillar, 2026);
+  doldur($("m-giris"), aylar, 1); doldur($("m-ay"), aylar, 7); doldur($("k-ay"), aylar, 8);
+  doldur($("v-oran"), T.KDV_ORANLARI.map((o) => [o.toString(), "%" + o.toString()]), 20);
+  const STOPAJ_AD = { serbest_meslek: "Serbest meslek", telif: "Telif", kira: "Kira", kar_payi: "Kâr payı", yillara_sari_insaat: "Yıllara sari inşaat" };
+  doldur($("s-tur"), Object.keys(T.STOPAJ_ORANLARI).map((k) => [k, (STOPAJ_AD[k] || k) + " (" + yuzde(T.STOPAJ_ORANLARI[k][0]) + ")"]), "serbest_meslek");
+
+  function satirlar(kutu, liste, buyuk) {
+    const dl = document.createElement("dl");
+    liste.forEach(([ad, deger], i) => {
+      const dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = ad; dd.textContent = deger;
+      if (buyuk && i === liste.length - 1) { dt.className = dd.className = "buyuk"; dt.style.color = "inherit"; }
+      dl.append(dt, dd);
+    });
+    const d = document.createElement("div"); d.className = "ozet"; d.append(dl);
+    kutu.append(d);
+  }
+  function calistir(on, hata, sonuc, f) {
+    hata.hidden = true; sonuc.textContent = "";
+    if (!$(on).value.trim()) return;
+    try { f(sonuc); } catch (e) {
+      if (!(e instanceof T.HesapHatasi)) throw e;
+      hata.hidden = false;
+      hata.textContent = /sayı değil|float/.test(e.message) ? "Tutarı sayı olarak yazın, ör. 50.000 ya da 50.000,50." : e.message;
+    }
+  }
+
+  function maas() {
+    calistir("m-tutar", $("m-hata"), $("m-sonuc"), (kutu) => {
+      const yil = $("m-yil").value, istisna = $("m-istisna").checked;
+      let brut = $("m-tutar").value;
+      if (yon === "net") {
+        const b = T.nettenBruteAy(brut, yil, +$("m-ay").value);
+        satirlar(kutu, [["Brüt ücret", tl(b.brut) + " TL"], ["SGK işçi payı (%14)", tl(b.sgkIsci) + " TL"], ["İşsizlik işçi payı (%1)", tl(b.issizlikIsci) + " TL"],
+          ["Gelir vergisi", tl(b.gelirVergisi) + " TL"], ["Damga vergisi", tl(b.damgaVergisi) + " TL"], ["Net ücret", tl(b.net) + " TL"]], true);
+        const not = document.createElement("p"); not.className = "soluk";
+        not.textContent = T.AYLAR[b.ay - 1] + " ayında bu net için gereken brüt; yıl başından beri aynı brütle çalışıldığı varsayılır.";
+        kutu.append(not);
+        return;
+      }
+      const bordro = T.yillikBordro(brut, yil, { baslangicAyi: +$("m-giris").value, istisna });
+      const sarmal = document.createElement("div"); sarmal.className = "kaydir";
+      const tablo = document.createElement("table");
+      const bas = ["Ay", "Brüt", "SGK + işsizlik", "Gelir V.", "Damga V.", "Net"];
+      const thead = tablo.createTHead().insertRow();
+      bas.forEach((b, i) => { const th = document.createElement("th"); th.textContent = b; if (i) th.className = "sag"; thead.append(th); });
+      const gov = tablo.createTBody();
+      let toplam = T.D("0");
+      for (const b of bordro) {
+        const tr = gov.insertRow();
+        [b.ayAdi, tl(b.brut), tl(b.sgkIsci.ekle(b.issizlikIsci)), tl(b.gelirVergisi), tl(b.damgaVergisi), tl(b.net)].forEach((h, i) => {
+          const td = tr.insertCell(); td.textContent = h; if (i) td.className = "sag";
+        });
+        toplam = toplam.ekle(b.net);
+      }
+      sarmal.append(tablo); kutu.append(sarmal);
+      const ort = toplam.bol(T.D(String(bordro.length))).nicele(-2, "yariYukari");
+      satirlar(kutu, [["Toplam net (" + bordro.length + " ay)", tl(toplam) + " TL"], ["Aylık ortalama net", tl(ort) + " TL"]], false);
+    });
+  }
+
+  function sekme(y) {
+    yon = y;
+    $("m-brut").setAttribute("aria-pressed", y === "brut"); $("m-net").setAttribute("aria-pressed", y === "net");
+    $("m-tutar-et").textContent = y === "brut" ? "Aylık brüt (TL)" : "Aylık net (TL)";
+    $("m-giris-kutu").hidden = y !== "brut"; $("m-ay-kutu").hidden = y !== "net";
+    $("m-tutar").value = y === "brut" ? "50.000" : "38.408,95";
+    maas();
+  }
+
+  function tazminat() {
+    calistir("k-ucret", $("k-hata"), $("k-sonuc"), (kutu) => {
+      const yil = $("k-yil").value, ay = +$("k-ay").value;
+      const o = { hizmetYil: $("k-hy").value || 0, hizmetAy: $("k-ha").value || 0, hizmetGun: $("k-hg").value || 0 };
+      const k = T.kidemTazminati($("k-ucret").value, yil, ay, o);
+      const i = T.ihbarTazminati($("k-ucret").value, yil, o);
+      satirlar(kutu, [
+        ["Kıdem tazminatı tavanı (" + T.AYLAR[ay - 1] + " " + yil + ")", tl(k.tavan) + " TL"],
+        ["Esas alınan ücret" + (k.tavanaTakildi ? " (tavana takıldı)" : ""), tl(k.esasUcret) + " TL"],
+        ["Kıdem tazminatı brüt", tl(k.brut) + " TL"], ["Damga vergisi", tl(k.damgaVergisi) + " TL"], ["Kıdem tazminatı net", tl(k.net) + " TL"]], true);
+      satirlar(kutu, [
+        ["İhbar süresi", i.ihbarSuresiHafta + " hafta (" + i.ihbarSuresiGun + " gün)"],
+        ["İhbar tazminatı brüt", tl(i.brut) + " TL"], ["Gelir vergisi", tl(i.gelirVergisi) + " TL"], ["Damga vergisi", tl(i.damgaVergisi) + " TL"],
+        ["İhbar tazminatı net", tl(i.net) + " TL"]], true);
+    });
+  }
+
+  function kdv() {
+    calistir("v-tutar", $("v-hata"), $("v-sonuc"), (kutu) => {
+      const k = $("v-yon").value === "haric" ? T.kdvEkle($("v-tutar").value, $("v-oran").value) : T.kdvAyir($("v-tutar").value, $("v-oran").value);
+      satirlar(kutu, [["KDV hariç", tl(k.haric) + " TL"], ["KDV (%" + k.oran.toString() + ")", tl(k.kdv) + " TL"], ["KDV dahil", tl(k.dahil) + " TL"]], true);
+    });
+  }
+
+  function stopaj() {
+    calistir("s-tutar", $("s-hata"), $("s-sonuc"), (kutu) => {
+      const s = T.stopaj($("s-tutar").value, $("s-tur").value, { netUzerinden: $("s-net").checked });
+      satirlar(kutu, [["Brüt", tl(s.brut) + " TL"], ["Stopaj (" + yuzde(s.oran) + ")", tl(s.stopaj) + " TL"], ["Net", tl(s.net) + " TL"]], true);
+      const not = document.createElement("p"); not.className = "soluk"; not.textContent = T.STOPAJ_ORANLARI[s.tur][1];
+      kutu.append(not);
+    });
+  }
+
+  $("m-brut").addEventListener("click", () => sekme("brut"));
+  $("m-net").addEventListener("click", () => sekme("net"));
+  ["m-tutar", "m-yil", "m-giris", "m-ay", "m-istisna"].forEach((id) => $(id).addEventListener("input", maas));
+  ["k-ucret", "k-yil", "k-ay", "k-hy", "k-ha", "k-hg"].forEach((id) => $(id).addEventListener("input", tazminat));
+  ["v-tutar", "v-oran", "v-yon"].forEach((id) => $(id).addEventListener("input", kdv));
+  ["s-tutar", "s-tur", "s-net"].forEach((id) => $(id).addEventListener("input", stopaj));
+  maas(); tazminat(); kdv(); stopaj();
+</script>
+</body>
+</html>

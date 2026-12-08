@@ -5,6 +5,8 @@ kümülatif gelir vergisi, damga vergisi, asgari ücret istisnası), **kıdem ta
 **ihbar tazminatı**, **KDV** ekleme/ayırma ve yaygın **stopaj** oranları. 2025 ve 2026.
 Bağımlılık yok, sadece Python standart kütüphanesi; para tutarları `Decimal`.
 
+**Tarayıcıda dene:** https://westrox1337.github.io/tr-vergi-hesap/
+
 ```python
 from decimal import Decimal
 from tr_vergi_hesap import brutten_nete, yillik_bordro, netten_brute, kidem_tazminati, ihbar_tazminati
@@ -16,7 +18,8 @@ b.gelir_vergisi, b.gelir_vergisi_istisnasi   # (Decimal('3962.25'), Decimal('453
 
 [x.net for x in yillik_bordro(50000, 2026)]  # 12 ay: 40.207,53 ... 36.511,30
 
-netten_brute("38.408,95", 2026, ay=7).brut   # Decimal('50000.00')
+netten_brute("38.408,95", 2026, ay=7, onceki_kumulatif="255.000").brut   # Decimal('50000.00')
+                                     # (önceki ayların kümülatif matrahı verilmezse 0 sayılır; komut satırı yıl başından beri hesaplar)
 
 k = kidem_tazminati(80000, 2026, ay=8, hizmet_yil=2)   # Ağustos 2026 tavanı 73.729,87
 k.brut, k.tavana_takildi            # (Decimal('147459.74'), True)
