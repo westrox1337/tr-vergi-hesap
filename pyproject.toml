@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tr-vergi-hesap"
+version = "0.1.0"
+description = "Brütten nete / netten brüte maaş, kıdem ve ihbar tazminatı, KDV ve stopaj hesapları (2025-2026). Bağımlılık yok."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [{ name = "westrox1337" }]
+
+[project.scripts]
+tr-vergi-hesap = "tr_vergi_hesap.__main__:main"
+
+[tool.setuptools]
+packages = ["tr_vergi_hesap"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
